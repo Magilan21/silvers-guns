@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "silversguns",
+  "version": "${version}",
+  "name": "Silver's Gun's Mod",
+  "description": "Realistische Waffen mit Animationen, Sounds und Munition.",
+  "environment": "*",
+  "entrypoints": {},
+  "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}

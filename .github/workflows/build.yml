@@ -1,0 +1,41 @@
+name: build
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '9.9.4' }
+      - name: Build
+        run: |
+          mkdir -p out
+          set -o pipefail
+          gradle build --stacktrace --no-daemon 2>&1 | tee out/build.log && echo ok > out/status || echo fail > out/status
+      - name: API signatures
+        if: always()
+        run: bash ci/probe.sh > out/api.txt 2>&1 || true
+      - name: Publish logs
+        if: always()
+        run: |
+          cd out
+          echo "$GITHUB_SHA" > sha
+          git init -q -b ci-logs
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add -A; git commit -qm logs
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-logs
+      - name: Release
+        run: |
+          test "$(cat out/status)" = ok
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/libs/*.jar --title "Silver's Gun's Mod" --notes "Automatischer Build. Die .jar in den mods-Ordner legen (Fabric API nötig)."
+        env: { GH_TOKEN: '${{ github.token }}' }
